@@ -1,0 +1,21 @@
+{
+  "name": "يومي — عادات وخريطة حياة ودراسة",
+  "short_name": "يومي",
+  "description": "عادات بسكور، خريطة حياة بـ٧ مجالات، مهام، أهداف يومية وأسبوعية وشهرية، وكورسات على بروتوكول ٧ خطوات",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7f5",
+  "theme_color": "#0f3d3e",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
