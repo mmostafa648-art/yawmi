@@ -49,7 +49,7 @@ main{padding:14px 14px 8px; max-width:560px; margin:0 auto}
 .row .title{font-size:15px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .row .sub{font-size:12px; color:var(--muted); margin-top:2px}
 .tick{width:var(--tap); height:var(--tap); min-width:var(--tap); border-radius:14px; border:2px solid var(--line);
-  display:grid; place-items:center; font-size:18px; color:transparent; background:var(--bg); transition:all .15s ease}
+  display:grid; place-items:center; font-size:18px; color:color-mix(in srgb, var(--muted) 38%, transparent); background:var(--bg); transition:all .15s ease}
 .tick[aria-pressed="true"]{background:var(--ok); border-color:var(--ok); color:#fff}
 .tick:active{transform:scale(.94)}
 .done .title{text-decoration:line-through; color:var(--muted)}
@@ -77,6 +77,9 @@ main{padding:14px 14px 8px; max-width:560px; margin:0 auto}
 .alert .ic{font-size:16px; line-height:1.3}
 .alert .txt{flex:1; font-size:13px; font-weight:600; line-height:1.45}
 .alert .go{font-size:12px; font-weight:800; color:var(--brand-2); white-space:nowrap; align-self:center}
+.card.alerts-card{padding:10px}
+.alerts-card .alert:last-child{margin-bottom:0}
+.alerts-card .alert .go{background:none;border:0;font-family:inherit;font-size:12px;font-weight:800;color:var(--brand-2);cursor:pointer;padding:0}
 /* courses */
 .course{padding:12px 0; border-bottom:1px solid var(--line)}
 .course:last-child{border-bottom:0}
@@ -151,6 +154,26 @@ main{padding:14px 14px 8px; max-width:560px; margin:0 auto}
 .mv b{font-size:20px}
 .quote{font-size:12.5px; color:var(--muted); line-height:1.7; border-inline-start:3px solid var(--accent); padding-inline-start:10px}
 .chip.sm2{font-size:12px; padding:6px 10px}
+/* one-job today */
+.grp{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin:14px 0 2px}
+.grp:first-of-type{margin-top:6px}
+.done-grp{opacity:.7}
+.big-row{padding:13px 0}
+.big-row .title{font-size:15px}
+.row.done .title{color:var(--muted)}
+.strip{display:flex;align-items:center;gap:12px;cursor:pointer}
+.strip .dot{width:10px;height:10px;border-radius:3px;background:var(--brand-2)}
+.strip .title{font-size:14px;font-weight:700}
+.strip .sub{font-size:11.5px;color:var(--muted);margin-top:2px}
+.strip .chev{color:var(--muted);font-size:18px}
+.hero-today .num{font-size:44px}
+.wk{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.wk:last-child{border-bottom:0}
+.wkname{flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wkdays{display:flex;gap:4px}
+.wdot{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line);background:var(--card);color:transparent;font-size:10px;display:grid;place-items:center}
+.wdot.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.wkcount{font-size:11.5px;color:var(--muted);min-width:42px;text-align:center}
 /* tabs */
 .tabs{position:fixed; bottom:0; inset-inline:0; z-index:30; background:var(--card);
   background:color-mix(in srgb, var(--card) 94%, transparent); border-top:1px solid var(--line);
@@ -212,9 +235,6 @@ main{padding:14px 14px 8px; max-width:560px; margin:0 auto}
   <button role="tab" data-tab="today" aria-selected="true"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.4l2.5 2.5 4.9-5.2"/></svg></span>النهاردة<span class="badge" id="tabBadge" style="display:none">0</span></button>
   <button role="tab" data-tab="map" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 4.5 3.5 6.8v13L9 17.5l6 2.3 5.5-2.3v-13L15 6.8z"/><path d="M9 4.5v13M15 6.8v13"/></svg></span>الخريطة</button>
   <button role="tab" data-tab="study" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5.5h6a2.5 2.5 0 0 1 2 2.2v11a2 2 0 0 0-1.7-1H4z"/><path d="M20 5.5h-6a2.5 2.5 0 0 0-2 2.2v11a2 2 0 0 1 1.7-1H20z"/></svg></span>الدراسة</button>
-  <button role="tab" data-tab="week" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span>الأسبوع</button>
-  <button role="tab" data-tab="goals" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="0.7" fill="currentColor" stroke="none"/></svg></span>الأهداف</button>
-  <button role="tab" data-tab="tasks" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9.5 7.5h10M9.5 12h10M9.5 16.5h10"/><path d="M4 7.3l1.4 1.4 2.1-2.4M4 12.2l1.4 1.4 2.1-2.4M4 17.1l1.4 1.4 2.1-2.4"/></svg></span>المهام</button>
 </nav>
 <div class="sheet-bg" id="sheetBg"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
@@ -328,6 +348,7 @@ function load(){
     if(!Array.isArray(c.sessions)) c.sessions=[];
     if(!c.kind) c.kind="course";
   });
+  if(["today","map","study"].indexOf(d.tab) < 0) d.tab = "today";
   if(!Array.isArray(d.areas)) d.areas=[];
   if(!d.map||typeof d.map!=="object") d.map=null;
   if(!d.map) d.map={title:MAP_SEED.title, sub:MAP_SEED.sub, dua:MAP_SEED.dua, values:MAP_SEED.values.slice(), taboos:MAP_SEED.taboos.slice(), priorities:MAP_SEED.priorities.slice()};
@@ -452,13 +473,10 @@ function alerts(){
   var t=today(), out=[];
   var over = allTopics().filter(function(x){ return x.t.learned && x.t.nextReview && x.t.nextReview<t; });
   if(over.length) out.push({sev:"red", txt:over.length===1?tr("مراجعة متأخرة في {0}",[esc(over[0].c.name)]):pl(over.length,"مراجعة متأخرة","مراجعتين متأخرتين","مراجعات متأخرة","1 overdue review","{0} overdue reviews"), go:"study", goLabel:"راجع"});
-  var due = dueTopics(t);
-  if(due.length) out.push({sev:"warn", txt:pl(due.length,"مراجعة مستنية النهاردة","مراجعتين مستنيين النهاردة","مراجعات مستنية النهاردة","1 review due today","{0} reviews due today"), go:"today", goLabel:"شوف"});
-  var ot = S.tasks.filter(function(x){return !x.done && x.date<t;});
-  if(ot.length) out.push({sev:"red", txt:pl(ot.length,"مهمة متأخرة","مهمتين متأخرتين","مهام متأخرة","1 late task","{0} late tasks"), go:"tasks", goLabel:"المهام"});
+  /* مراجعات النهاردة والمهام المتأخرة بقوا سطور في نفس الشاشة، فمش محتاجين تنبيه بيهم */
   var y=addDays(t,-1);
   var broken = S.habits.filter(function(h){ return !isDone(h.id,y) && S.log[h.id] && Object.keys(S.log[h.id]).length>0 && streak(h.id)===0; });
-  if(broken.length) out.push({sev:"warn", txt:tr("امبارح فاتك: {0}",[esc(broken.slice(0,2).map(function(h){return h.name;}).join("، "))]), go:"week", goLabel:"الأسبوع"});
+  if(broken.length) out.push({sev:"warn", txt:tr("امبارح فاتك: {0}",[esc(broken.slice(0,2).map(function(h){return h.name;}).join("، "))]), go:"map", goLabel:"الأسبوع"});
   S.courses.forEach(function(c){
     var last = c.sessions.length? c.sessions.map(function(s){return s.date;}).sort().pop() : null;
     var since = last || c.created || t;
@@ -466,7 +484,7 @@ function alerts(){
   });
   S.goals.forEach(function(g){
     var p = pace(g);
-    if(p && p.state==="behind") out.push({sev:"warn", txt:tr("{0}: متأخر {1} {2}",[esc(g.name), Math.max(1,Math.round(p.expected-g.current)), esc(g.unit||"")]), go:"goals", goLabel:"الهدف"});
+    if(p && p.state==="behind") out.push({sev:"warn", txt:tr("{0}: متأخر {1} {2}",[esc(g.name), Math.max(1,Math.round(p.expected-g.current)), esc(g.unit||"")]), go:"map", goLabel:"الهدف"});
   });
   var rv = S.areas.filter(function(a){ return reviewDue(a); });
   if(rv.length) out.push({sev:"warn", txt:pl(rv.length,tr("مراجعة مستنية في {0}",[esc(rv[0].name)]),tr("{0} مجالات مستنية مراجعة",[rv.length]),"مجالات مستنية مراجعة","1 area due for review","{0} areas due for review"), go:"map", goLabel:"الخريطة"});
@@ -501,6 +519,7 @@ var view = document.getElementById("view");
 var VIEWS = {};
 function dateLabel(s){ var d=fromISO(s), en=S.lang==="en";
   return (en?DAYS_EN:DAYS)[d.getDay()]+" "+d.getDate()+" "+(en?MONTHS_EN:MONTHS)[d.getMonth()]+" "+d.getFullYear(); }
+function A_dateLabel(s){ return dateLabel(s); }
 function shortDate(s){ var d=fromISO(s), en=S.lang==="en"; return d.getDate()+" "+(en?MONTHS_EN:MONTHS)[d.getMonth()]; }
 function bar(pct,gold,red){ return '<div class="bar'+(gold?' gold':'')+(red?' red':'')+'"><i style="width:'+clamp(Math.round(pct),0,100)+'%"></i></div>'; }
 function pen(){ return '<svg class="pen" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.5 2.5 0 0 0-3.5-3.5L4.5 16.5 4 20z"/></svg>'; }
@@ -522,96 +541,110 @@ function render(){
 
 /* ---------- النهاردة ---------- */
 function viewToday(){
-  var t=today(), st=dayStats(t), sc=scoreFor(t), al=alerts();
-  var h='';
-  // السكور
-  h += '<div class="card"><div class="score"><div class="num">'+sc+'<small>%</small></div>'
-     + '<div style="flex:1"><div class="lbl">'+tr("سكور النهاردة — {0}",[scoreLabel(sc)])+'</div>'
-     + '<div class="sub">'+(st.hTotal?tr("عادات {0} من {1} · مهام {2} من {3} · دراسة {4} دقيقة",[st.hDone,st.hTotal,st.tTotal?st.tDone:"—",st.tTotal?st.tTotal:"—",st.mins]):tr("عادات — · مهام — · دراسة {0} دقيقة",[st.mins]))+'</div></div></div>';
-  var mini='', w=weekDates(t);
-  for(var i=0;i<7;i++){
-    var d=w[i], s=scoreFor(d), hh=Math.max(3,Math.round(s/100*28));
-    mini += '<i class="'+(s>0?'on':'')+(d===t?' today':'')+'" style="height:'+hh+'px" title="'+d+'"></i>';
-  }
-  h += '<div class="mini">'+mini+'</div><div style="font-size:11px;color:var(--muted);margin-top:6px">سكور آخر ٧ أيام — السكور = العادات ٥٠٪ + المهام ٢٠٪ + الدراسة ٣٠٪</div></div>';
+  var t=today(), st=dayStats(t), sc=scoreFor(t);
+  var late = S.tasks.filter(function(x){return !x.done && x.date<t;});
+  var todays = S.tasks.filter(function(x){return x.date===t;});
+  var openT = todays.filter(function(x){return !x.done;});
+  var doneT = todays.filter(function(x){return x.done;});
+  var openH = S.habits.filter(function(h){return !isDone(h.id,t);});
+  var doneH = S.habits.filter(function(h){return isDone(h.id,t);});
+  var due = S.courses.length ? dueTopics(t) : [];
+  var left = openH.length + openT.length + due.length;
+  var nothing = !S.habits.length && !S.tasks.length && !S.courses.length;
 
-  // التنبيهات
+  var h='';
+
+  /* ١) إنت فين النهاردة + إيه اللي ناقصك، في سطر واحد */
+  h += '<div class="card hero-today"><div class="score"><div class="num">'+sc+'<small>%</small></div>'
+     + '<div style="flex:1"><div class="lbl">'+tr("سكور النهاردة — {0}",[scoreLabel(sc)])+'</div>'
+     + '<div class="sub" style="font-size:13.5px;color:var(--ink);margin-top:6px">'
+     + (left ? tr("ناقصك النهاردة {0}",[left]) : (nothing ? tr("لسه مبدأناش — ابدأ بحاجة واحدة") : tr("خلصت كل حاجة النهاردة")))
+     + '</div></div></div></div>';
+
+  /* ١ب) تنبيهات — سطر واحد لكل واحدة، بتختفي لما مفيش حاجة */
+  var al=alerts();
   if(al.length){
-    h += '<div class="card"><h2>تنبيهات <span class="count">'+al.length+'</span></h2>';
-    al.forEach(function(a){
-      h += '<div class="alert'+(a.sev==="warn"?" warn":"")+'"><span class="ic">'+(a.sev==="warn"?"!":"×")+'</span>'
-         + '<span class="txt">'+a.txt+'</span><button class="go" data-act="tab" data-tab="'+a.go+'">'+a.goLabel+'</button></div>';
+    h += '<div class="card alerts-card">';
+    al.slice(0,3).forEach(function(x){
+      h += '<div class="alert'+(x.sev==="warn"?" warn":"")+'">'
+         + '<span class="ic">'+(x.sev==="red"?"!":"•")+'</span>'
+         + '<span class="txt">'+x.txt+'</span>'
+         + '<button class="go" data-act="tab" data-tab="'+x.go+'">'+tr(x.goLabel)+'</button></div>';
     });
     h += '</div>';
   }
 
-  // الخريطة
+  /* ٢) قايمة واحدة: كل اللي ناقص، دوسة واحدة لكل سطر */
+  h += '<div class="card"><h2>'+tr("ناقص النهاردة")+' <span class="count">'+left+'</span></h2>';
+  if(!left){
+    h += '<div class="empty">'+(nothing?tr("مفيش حاجة مسجلة لسه. ابدأ بحاجة واحدة:"):tr("مفيش حاجة ناقصة. ارتاح أو زوّد حاجة جديدة."))+'</div>';
+  }
+  if(openH.length){
+    h += '<div class="grp">'+tr("عادات")+'</div>';
+    openH.forEach(function(x){
+      h += '<div class="row big-row">'
+        + '<button class="tick" data-act="tick" data-id="'+x.id+'" aria-pressed="false" aria-label="'+tr("تم")+'">✓</button>'
+        + '<div class="grow" data-act="tick" data-id="'+x.id+'"><div class="title">'+esc(x.name)+'</div>'
+        + '<div class="sub">'+tr("{0} من {1} الأسبوع ده",[weekCount(x.id),x.target])+'</div></div>'
+        + '<button class="icon-btn" style="background:transparent;color:var(--muted)" data-act="editHabit" data-id="'+x.id+'" aria-label="'+tr("تعديل")+'">'+pen()+'</button></div>';
+    });
+  }
+  if(due.length){
+    h += '<div class="grp">'+tr("مراجعات")+'</div>';
+    due.slice(0,4).forEach(function(x){
+      h += '<div class="row big-row">'
+        + '<div class="grow"><div class="title">'+esc(x.t.name)+'</div><div class="sub">'+tr("{0} · مستوي {1}",[esc(x.c.name),x.t.level+1])+'</div></div>'
+        + '<button class="btn primary sm" data-act="reviewTopic" data-cid="'+x.c.id+'" data-tid="'+x.t.id+'">'+tr("راجعت")+'</button></div>';
+    });
+  }
+  if(openT.length){
+    h += '<div class="grp">'+tr("مهام")+'</div>';
+    openT.forEach(function(x){
+      h += '<div class="row big-row">'
+        + '<button class="tick" data-act="tickTask" data-id="'+x.id+'" aria-pressed="false" aria-label="'+tr("تم")+'">✓</button>'
+        + '<div class="grow" data-act="tickTask" data-id="'+x.id+'"><div class="title">'+esc(x.name)+'</div>'
+        + (x.area&&areaName(x.area)?'<div class="sub">'+esc(areaName(x.area))+'</div>':'')+'</div>'
+        + '<button class="icon-btn" style="background:transparent;color:var(--muted)" data-act="editTask" data-id="'+x.id+'" aria-label="'+tr("تعديل")+'">'+pen()+'</button></div>';
+    });
+  }
+  if(doneH.length || doneT.length){
+    h += '<div class="grp done-grp">'+tr("خلصت")+'</div>';
+    doneH.forEach(function(x){
+      h += '<div class="row done"><button class="tick" data-act="tick" data-id="'+x.id+'" aria-pressed="true" aria-label="'+tr("تم")+'">✓</button>'
+        + '<div class="grow" data-act="tick" data-id="'+x.id+'"><div class="title">'+esc(x.name)+'</div></div></div>';
+    });
+    doneT.forEach(function(x){
+      h += '<div class="row done"><button class="tick" data-act="tickTask" data-id="'+x.id+'" aria-pressed="true" aria-label="'+tr("تم")+'">✓</button>'
+        + '<div class="grow" data-act="tickTask" data-id="'+x.id+'"><div class="title">'+esc(x.name)+'</div></div></div>';
+    });
+  }
+  h += '<div style="display:flex;gap:8px;margin-top:14px">'
+     + '<button class="btn ghost sm" style="flex:1" data-act="addHabit">+ '+tr("عادة")+'</button>'
+     + '<button class="btn ghost sm" style="flex:1" data-act="addTask" data-date="'+t+'">+ '+tr("مهمة")+'</button>'
+     + '</div></div>';
+
+  /* ٣) اللي متأخر، في سطر صغير */
+  if(late.length){
+    h += '<div class="card"><h2>'+tr("متأخر من أيام فاتت")+' <span class="count">'+late.length+'</span></h2>';
+    late.slice(0,3).forEach(function(x){
+      h += '<div class="row"><button class="tick" data-act="tickTask" data-id="'+x.id+'" aria-pressed="false" aria-label="'+tr("تم")+'">✓</button>'
+        + '<div class="grow" data-act="tickTask" data-id="'+x.id+'"><div class="title">'+esc(x.name)+'</div>'
+        + '<div class="sub">'+A_dateLabel(x.date)+'</div></div></div>';
+    });
+    h += '</div>';
+  }
+
+  /* ٤) الخريطة في سطر */
   if(S.areas.length){
-    var ms=mapStats(), mp=ms.pct, weakA=ms.weakest;
-    h += '<div class="card"><h2>خريطة حياتك <span class="count">'+mp+'٪</span></h2>'
-       + '<div style="margin-bottom:10px">'+bar(mp,mp>=70)+'</div>';
-    weakA.slice(0,2).forEach(function(x){
-      h += '<div class="area" style="padding:8px 0"><span class="dot" style="background:'+x.a.color+'"></span>'
-         + '<div style="flex:1;min-width:0"><div class="nm" style="font-size:14px">'+esc(x.a.name)+'</div>'
-         + '<div class="abar"><i style="width:'+x.p+'%;background:'+x.a.color+'"></i></div></div>'
-         + '<span class="pct" style="font-size:13px">'+x.p+'٪</span></div>';
-    });
-    h += '<button class="go" style="margin-top:10px;width:100%;text-align:center" data-act="tab" data-tab="map">افتح الخريطة</button></div>';
+    var ms=mapStats();
+    h += '<div class="card strip" data-act="tab" data-tab="map">'
+       + '<span class="dot" style="background:var(--brand-2)"></span>'
+       + '<div style="flex:1"><div class="title">'+tr("خريطة حياتك")+'</div>'
+       + '<div class="sub">'+tr("{0}٪ من الخريطة",[ms.pct])+'</div></div>'
+       + '<span class="chev">‹</span></div>';
   }
 
-  // مراجعات النهاردة
-  if(S.courses.length){
-    var due=dueTopics(t);
-    h += '<div class="card"><h2>مراجعات النهاردة <span class="count">'+due.length+'</span></h2>';
-    if(due.length){
-      due.slice(0,6).forEach(function(x){
-        h += '<div class="row"><div class="grow"><div class="title">'+esc(x.t.name)+'</div><div class="sub">'+tr("{0} · مستوي {1}",[esc(x.c.name),x.t.level+1])+'</div></div>'
-           + '<button class="btn primary sm" data-act="reviewTopic" data-cid="'+x.c.id+'" data-tid="'+x.t.id+'">راجعت</button></div>';
-      });
-      if(due.length>6) h += '<div class="sub" style="padding-top:8px;color:var(--muted);font-size:12px">و'+(due.length-6)+' كمان في تاب الدراسة</div>';
-    } else {
-      h += '<div class="empty">مفيش مراجعات مستنية النهاردة.</div>';
-    }
-    h += '<button class="add" data-act="tab" data-tab="study">الدراسة والتطبيق</button></div>';
-  } else {
-    h += '<div class="card"><h2>الدراسة</h2><div class="empty">ضيف كورس أو مهارة، والتطبيق هيمشي معاك على بروتوكول ٧ خطوات.</div>'
-       + '<button class="add" data-act="tab" data-tab="study">افتح الدراسة</button></div>';
-  }
-
-  // العادات
-  h += '<div class="card"><h2>عادات النهاردة <span class="count">'+tr("{0} من {1}",[st.hDone,st.hTotal])+'</span></h2>';
-  if(S.habits.length){
-    h += bar(st.hTotal?st.hDone/st.hTotal*100:0);
-    h += '<div style="margin-top:6px">';
-    S.habits.forEach(function(x){
-      var d=isDone(x.id,t), s=streak(x.id);
-      h += '<div class="row'+(d?" done":"")+'">'
-        + '<button class="tick" data-act="tick" data-id="'+x.id+'" aria-pressed="'+(d?"true":"false")+'" aria-label="تم">✓</button>'
-        + '<div class="grow"><div class="title">'+esc(x.name)+'</div><div class="sub">'
-        + tr("{0} · {1} من {2} الأسبوع ده",[(s>1?(s===2?tr("يومين ورا بعض"):tr("{0} أيام ورا بعض",[s])):(d?tr("تم النهاردة"):tr("لسه"))),weekCount(x.id),x.target])+'</div></div>'
-        + '<button class="icon-btn" style="background:transparent;color:var(--muted)" data-act="editHabit" data-id="'+x.id+'" aria-label="تعديل">'+pen()+'</button></div>';
-    });
-    h += '</div><button class="add" data-act="addHabit">+ عادة جديدة</button>';
-  } else {
-    h += '<div class="empty">لسه مفيش عادات. اختار واحدة:<br><br><span class="chips" style="justify-content:center">'
-      + SUGGEST_H.map(function(s){return '<button class="chip" data-act="seedHabit" data-name="'+esc(s)+'">'+esc(s)+'</button>';}).join("")
-      + '</span></div><button class="add" data-act="addHabit">+ عادة جديدة</button>';
-  }
-  h += '</div>';
-
-  // مهام النهاردة
-  var ts=S.tasks.filter(function(x){return x.date===t;}), td=ts.filter(function(x){return x.done;}).length;
-  h += '<div class="card"><h2>مهام النهاردة <span class="count">'+tr("{0} من {1}",[td,ts.length])+'</span></h2>';
-  if(ts.length){
-    ts.forEach(function(x){
-      h += '<div class="row'+(x.done?" done":"")+'">'
-        + '<button class="tick" data-act="tickTask" data-id="'+x.id+'" aria-pressed="'+(x.done?"true":"false")+'" aria-label="تم">✓</button>'
-        + '<div class="grow"><div class="title">'+esc(x.name)+'</div></div>'
-        + '<button class="icon-btn" style="background:transparent;color:var(--muted)" data-act="editTask" data-id="'+x.id+'" aria-label="تعديل">'+pen()+'</button></div>';
-    });
-  } else { h += '<div class="empty">مفيش مهام لليوم.</div>'; }
-  h += '<button class="add" data-act="addTask" data-date="'+t+'">+ مهمة النهاردة</button></div>';
-  h += '<div class="foot">كل حاجة محفوظة على تليفونك بس · من غير حساب</div>';
+  h += '<div class="foot">'+tr("كل حاجة محفوظة على تليفونك بس · من غير حساب")+'</div>';
   return h;
 }
 
@@ -733,7 +766,7 @@ function viewStudy(){
     h += '</div>';
 
     h += '<div class="card"><h2>البروتوكول في سطر</h2><div style="font-size:13px;line-height:1.9;color:var(--muted)">'
-       + A.STEPS.map(function(s){return '<div>'+A.t('{#}.').split('{#}').join(s.k)+' '+esc(A.tr(s.t))+'</div>';}).join("")
+       + A.STEPS.map(function(s){return '<div>'+A.t('{#}.').split('{#}').join(s.k)+' '+esc(A.t(s.t))+'</div>';}).join("")
        + '</div><div class="sub" style="margin-top:8px">المصدر: فيديو «تعلم كيف تتعلم — ٧ خطوات للفهم وترسيخ المعلومات». التطبيق بيمشي عليه حرف بحرف.</div></div>';
   }
   return h;
@@ -969,6 +1002,7 @@ function topicSheet(c,tp){
 }
 function infoSheet(){
   openSheet('<h3>عن «يومي»</h3><div style="font-size:14px;line-height:1.8">'
+    + '<p style="margin:0 0 10px">تلات تابات: النهاردة، الخريطة، الدراسة — والتنبيهات بتظهر في «النهاردة».</p>'
     + '<p style="margin:0 0 10px">نصين في تطبيق واحد. <b>الحياة:</b> عاداتك اليومية بسكور، مهامك، وأهداف يومية وأسبوعية وشهرية. <b>الدراسة:</b> أي كورس أو مهارة بتقسّمه على بروتوكول ٧ خطوات، وكل درس بيدخل جدول مراجعة.</p>'
     + '<p style="margin:0 0 10px"><b>الخريطة:</b> تاب «الخريطة» فيه ٧ مجالات، كل مجال بنتيجته وقياسه وخطواته وخطة ٩٠ يوم ومراجعة أسبوعية أو شهرية. أي هدف أو مهمة تقدر تربطها بمجال، ونسبة المجال بتتحسب من أهدافه وخطواته وخطته، ونسبة الخريطة من متوسط المجالات. اللي مستني مراجعة أو واقف بيظهر في «النهاردة» مع التنبيهات. كل سطر فيها قابل للتعديل، وتقدر تضيف أو تمسح مجالات.</p>'
     + '<p style="margin:0 0 10px"><b>السكور:</b> العادات ٥٠٪ + المهام ٢٠٪ + الدراسة ٣٠٪. لو مفيش مهام أو مفيش كورسات، الأوزان بتتقسم على الموجود.</p>'
@@ -1099,6 +1133,8 @@ document.addEventListener("click", function(e){
     }
     return;
   }
+  if(a==="allTasks"){ A.allTasksSheet(); return; }
+  if(a==="allGoals"){ A.allGoalsSheet(); return; }
   if(a==="info"){ infoSheet(); return; }
 });
 
@@ -1125,8 +1161,14 @@ Array.prototype.forEach.call(document.querySelectorAll(".tabs button"), function
 
 /* views */
 A.VIEWS.study = function(){ return S.detail ? viewCourse(S.detail) : viewStudy(); };
-A.VIEWS.goals = viewGoals;
-A.VIEWS.tasks = viewTasks;
+A.allTasksSheet = function(){
+  openSheet('<h3>'+A.t("كل المهام")+'</h3><div style="max-height:60vh;overflow:auto;margin:0 -4px">'+viewTasks()+'</div>'
+    + '<div class="sheet-actions"><button class="btn primary" data-act="close">'+A.t("تمام")+'</button></div>');
+};
+A.allGoalsSheet = function(){
+  openSheet('<h3>'+A.t("كل الأهداف")+'</h3><div style="max-height:60vh;overflow:auto;margin:0 -4px">'+viewGoals()+'</div>'
+    + '<div class="sheet-actions"><button class="btn primary" data-act="close">'+A.t("تمام")+'</button></div>');
+};
 
 /* midnight refresh */
 var curDay=today();
@@ -1147,6 +1189,7 @@ if("serviceWorker" in navigator && location.protocol.startsWith("http")){
 (function(){
 "use strict";
 var A = APP, S = A.S;
+function tr(ar,vars){ if(window.APP&&APP.t) return APP.t(ar,vars); return ar; }
 var esc=A.esc, today=A.today, uid=A.uid, clamp=A.clamp, bar=A.bar, pen=A.pen, plural=A.plural, toast=A.toast;
 var sheet=document.getElementById("sheet"), sheetBg=document.getElementById("sheetBg");
 var PALETTE=["#1f6f4a","#a8781a","#1f5f9e","#a12b34","#6b3fa0","#146b63","#8e2a2a","#2a6f8e"];
@@ -1196,6 +1239,47 @@ function viewMap(){
   if(S.areas.length) S.areas.forEach(function(a){ h+=areaRow(a); });
   else h+='<div class="empty">مفيش مجالات. ضيف مجال وابدأ.</div>';
   h+='<button class="add" data-act="addArea">+ مجال جديد</button></div>';
+
+  /* أسبوعك: شبكة سريعة، نفس اللي كان في تاب الأسبوع */
+  h+='<div class="card"><h2>'+tr("أسبوعك")+' <span class="count">'+tr("من {0} لـ {1}",[A.shortDate(A.weekDates(today())[0]),A.shortDate(A.weekDates(today())[6])])+'</span></h2>';
+  if(S.habits.length){
+    var w=A.weekDates(today());
+    S.habits.forEach(function(x){
+      var cnt=A.weekCount(x.id);
+      h+='<div class="wk"><div class="wkname">'+esc(x.name)+'</div><div class="wkdays">';
+      w.forEach(function(d){
+        h+='<button class="wdot'+(A.isDone(x.id,d)?" on":"")+'" data-act="wtick" data-id="'+x.id+'" data-date="'+d+'" aria-pressed="'+(A.isDone(x.id,d)?"true":"false")+'" aria-label="'+esc(d)+'">'+(A.isDone(x.id,d)?"✓":"")+'</button>';
+      });
+      h+='</div><span class="wkcount">'+A.t("{0} من {1}",[cnt,x.target])+'</span></div>';
+    });
+  } else {
+    h+='<div class="empty">'+tr("ضيف عادة من «النهاردة» وهتلاقي أسبوعك هنا.")+'</div>';
+  }
+  h+='<button class="add" data-act="allTasks">'+tr("كل المهام")+'</button>';
+  h+='</div>';
+
+  /* أهدافك */
+  h+='<div class="card"><h2>'+tr("أهدافك")+' <span class="count">'+S.goals.length+'</span></h2>';
+  if(S.goals.length){
+    var shown=0;
+    ["day","week","month"].forEach(function(sc){
+      S.goals.filter(function(g){return (g.scope||"month")===sc;}).slice(0,3).forEach(function(g){
+        shown++;
+        var pct=g.target>0?clamp(g.current/g.target*100,0,100):0, p=A.pace(g);
+        h+='<div class="goal"><div class="top"><span class="name" style="font-size:14px">'+esc(g.name)+'</span><span class="pct">'+Math.round(pct)+'%</span></div>'
+         + '<div style="margin-top:6px">'+bar(pct,true)+'</div>'
+         + '<div class="meta"><span>'+A.t("{0} من {1}",[g.current,g.target])+(g.unit?' '+esc(g.unit):'')+'</span>'
+         + '<span class="stepper"><button data-act="goalStep" data-id="'+g.id+'" data-n="1" aria-label="'+tr("زوّد")+'">+</button>'
+         + '<button data-act="goalStep" data-id="'+g.id+'" data-n="-1" aria-label="'+tr("أنقص")+'">−</button>'
+         + '<button data-act="editGoal" data-id="'+g.id+'" aria-label="'+tr("تعديل")+'">'+pen()+'</button></span></div></div>';
+      });
+    });
+    h+='<button class="add" data-act="allGoals">'+tr("كل الأهداف")+'</button>';
+  } else {
+    h+='<div class="empty">'+tr("مفيش أهداف لسه. زوّد هدف أسبوعي أو شهري.")+'</div>';
+    h+='<button class="add" data-act="addGoal" data-scope="week">'+tr("+ هدف أسبوعي")+'</button>';
+  }
+  h+='</div>';
 
   h+=boardCard("قيمي الأساسية","values",S.map.values,true);
   h+=boardCard("ممنوعات المرحلة","taboos",S.map.taboos,false);
@@ -1280,7 +1364,7 @@ function viewArea(id){
    + '<div class="chips" id="rvChips">'
    + '<button class="chip" data-act="setAreaReview" data-id="'+a.id+'" data-r="week" aria-pressed="'+(a.review!=="month")+'">كل أسبوع</button>'
    + '<button class="chip" data-act="setAreaReview" data-id="'+a.id+'" data-r="month" aria-pressed="'+(a.review==="month")+'">كل شهر</button></div>'
-   + '<div style="margin-top:12px;font-size:13px;color:'+(rd?'var(--warn)':'var(--muted)')+'">'+A.t("{0} · {1}",[A.reviewLabel(a),(rd?A.tr("مستنية مراجعة"):A.reviewNext(a))])+'</div>'
+   + '<div style="margin-top:12px;font-size:13px;color:'+(rd?'var(--warn)':'var(--muted)')+'">'+A.t("{0} · {1}",[A.reviewLabel(a),(rd?tr("مستنية مراجعة"):A.reviewNext(a))])+'</div>'
    + '<button class="btn primary" style="width:100%;margin-top:12px" data-act="reviewArea" data-id="'+a.id+'">راجعت المجال النهاردة</button>'
    + '<div style="margin-top:12px"><div style="font-size:12px;color:var(--muted);margin-bottom:4px">ملاحظة المراجعة</div>'
    + '<div style="font-size:13px;line-height:1.6">'+(a.note?esc(a.note):'<span style="color:var(--muted)">لسه مفيش ملاحظة</span>')+'</div>'
@@ -1721,7 +1805,28 @@ var DICT = [
   ["مراجعة متأخرة في COURSE ONE", "Overdue review in COURSE ONE"],
   ["مفيش تطبيق {#} يوم في COURSE ONE", "No practice for {#} days in COURSE ONE"],
   ["مستوي {#} · آخر مراجعة {#} ديسمبر", "Level {#} · last review 20 December"],
-  ["السبت {#} ديسمبر {#} · AREA ONE", "Saturday 26 December 2026 · AREA ONE"]
+  ["السبت {#} ديسمبر {#} · AREA ONE", "Saturday 26 December 2026 · AREA ONE"],
+  ["ناقص النهاردة", "Left today"],
+  ["ناقصك النهاردة", "Left today"],
+  ["خلصت كل حاجة النهاردة", "All done for today"],
+  ["مفيش حاجة ناقصة. ارتاح أو زوّد حاجة جديدة.", "Nothing left. Rest, or add something new."],
+  ["عادات", "Habits"],
+  ["مهام", "Tasks"],
+  ["مراجعات", "Reviews"],
+  ["+ عادة", "+ Habit"],
+  ["+ مهمة", "+ Task"],
+  ["متأخر من أيام فاتت", "Late from earlier days"],
+  ["أسبوعك", "Your week"],
+  ["أهدافك", "Your goals"],
+  ["كل المهام", "All tasks"],
+  ["كل الأهداف", "All goals"],
+  ["أسبوعك من {#} لـ {#}", "Your week, {#} – {#}"],
+  ["{#}٪ من الخريطة", "{#}% of the map"],
+  ["ناقصك النهاردة {#}", "{#} left today"],
+  ["مجالات مستنية مراجعة", "Areas due for review"],
+  ["لسه مبدأناش — ابدأ بحاجة واحدة", "Not started yet — add one thing"],
+  ["مفيش حاجة مسجلة لسه. ابدأ بحاجة واحدة:", "Nothing saved yet. Start with one:"],
+  ["تلات تابات: النهاردة، الخريطة، الدراسة — والتنبيهات بتظهر في «النهاردة».", "Three tabs: Today, Map, Study — alerts show up on Today."]
 ];
 
 /* قوالب فيها أرقام أو أسماء من عند المستخدم: المفتاح عربي والنص الإنجليزي جنبه. */
@@ -1771,6 +1876,9 @@ var TPL = {
   "{0}: متأخر {1} {2}": "{0}: behind by {1} {2}",
   "{0} · {1}": "{0} · {1}",
   "{0} · {1} من {2} الأسبوع ده": "{0} · {1} of {2} this week",
+  "أسبوعك من {0} لـ {1}": "Your week, {0} – {1}",
+  "{0}٪ من الخريطة": "{0}% of the map",
+  "ناقصك النهاردة {0}": "{0} left today",
   "المستوي": "Level",
   "مستوي": "Level"
 };
