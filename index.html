@@ -173,7 +173,8 @@ body[dir="ltr"] select{background-position:right 13px center}
 /* ---------- misc ---------- */
 .empty{padding:26px 18px;text-align:center;color:var(--muted);font-size:14.5px;line-height:1.6}
 .empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px}
-.toast{position:fixed;inset-inline:0;bottom:calc(var(--tabh) + 18px);display:flex;justify-content:center;z-index:60;pointer-events:none}
+.toast{position:fixed;inset-inline:0;bottom:calc(var(--tabh) + 18px);display:flex;justify-content:center;z-index:60;pointer-events:none;transition:bottom .2s}
+.toast.up{bottom:auto;top:54px}
 .toast span{background:#26241f;color:#fff;font-size:13.5px;padding:10px 16px;border-radius:999px;opacity:0;transform:translateY(8px);transition:.2s}
 .toast.on span{opacity:1;transform:translateY(0)}
 .dot{width:9px;height:9px;border-radius:999px;flex:0 0 auto}
@@ -513,8 +514,8 @@ var sheetBg=document.getElementById("sheetBg");
 var toastEl=document.getElementById("toast");
 var toastT=null;
 function toast(m){ if(!toastEl) return; toastEl.firstChild.textContent=m; toastEl.classList.add("on"); clearTimeout(toastT); toastT=setTimeout(function(){ toastEl.classList.remove("on"); },1700); }
-function openSheet(html){ sheet.innerHTML='<button class="x" data-act="close" aria-label="close">✕</button><div class="grab"></div><div class="sheet-inner">'+html+'</div>'; sheet.classList.add("on"); sheetBg.classList.add("on"); sheet.scrollTop=0; }
-function closeSheet(){ sheet.classList.remove("on"); sheetBg.classList.remove("on"); setTimeout(function(){ if(!sheet.classList.contains("on")) sheet.innerHTML=""; },260); }
+function openSheet(html){ if(toastEl) toastEl.classList.add("up"); sheet.innerHTML='<button class="x" data-act="close" aria-label="close">✕</button><div class="grab"></div><div class="sheet-inner">'+html+'</div>'; sheet.classList.add("on"); sheetBg.classList.add("on"); sheet.scrollTop=0; }
+function closeSheet(){ if(toastEl) toastEl.classList.remove("up"); sheet.classList.remove("on"); sheetBg.classList.remove("on"); setTimeout(function(){ if(!sheet.classList.contains("on")) sheet.innerHTML=""; },260); }
 function bar(pct,cls){ return '<div class="bar '+(cls||"")+'"><i style="width:'+clamp(Math.round(pct),0,100)+'%"></i></div>'; }
 function chk(on,act,id,extra){
   return '<button class="chk'+(on?" on":"")+'" data-act="'+act+'" data-id="'+id+'"'+(extra||"")+' aria-label="toggle"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>';
