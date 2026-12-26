@@ -217,6 +217,7 @@ body[dir="rtl"] .back svg{transform:scaleX(-1)}
 <nav class="tabs" role="tablist" id="tabs">
   <button role="tab" data-act="tab" data-tab="today" aria-selected="true"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6"/><path d="M8.2 12.3l2.6 2.6 5-5.3"/></svg></span><span class="lab">النهاردة</span><span class="badge" id="tabBadge" style="display:none">0</span></button>
   <button role="tab" data-act="tab" data-tab="areas" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 7.5h7v13H4zM13 3.5h7v17h-7z"/><path d="M6.5 10.5h2M6.5 13.5h2M15.5 6.5h2M15.5 9.5h2"/></svg></span><span class="lab">الجوانب</span></button>
+  <button role="tab" data-act="tab" data-tab="study" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5.5h6a2.5 2.5 0 0 1 2 2.2v11a2 2 0 0 0-1.7-1H4z"/><path d="M20 5.5h-6a2.5 2.5 0 0 0-2 2.2v11a2 2 0 0 1 1.7-1H20z"/></svg></span><span class="lab">المذاكرة</span></button>
   <button role="tab" data-act="tab" data-tab="money" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10.5h18"/><circle cx="17" cy="15" r="1.1" fill="currentColor" stroke="none"/></svg></span><span class="lab">الفلوس</span></button>
   <button role="tab" data-act="tab" data-tab="review" aria-selected="false"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg></span><span class="lab">المراجعة</span></button>
 </nav>
@@ -305,7 +306,7 @@ function monthName(m){ var p=String(m).split("-"); var i=+p[1]-1; return (S.lang
 function dateLabel(s){ var d=fromISO(s); return (S.lang==="en"?DAYS_EN:DAYS_AR)[d.getDay()]+" "+d.getDate()+" "+(S.lang==="en"?MONTHS_EN:MONTHS_AR)[d.getMonth()]; }
 function shortDate(s){ var d=fromISO(s); return d.getDate()+" "+(S.lang==="en"?MONTHS_EN:MONTHS_AR)[d.getMonth()]; }
 function daysInMonth(m){ var p=String(m).split("-"); return new Date(+p[0],+p[1],0).getDate(); }
-function periodLabel(k){ for(var i=0;i<PERIODS.length;i++) if(PERIODS[i].k===k) return T(PERIODS[i].ar,PERIODS[i].en); return T("أي وقت","Anytime"); }
+function periodLabel(k){ if(k==="review") return T("مراجعة","Review"); for(var i=0;i<PERIODS.length;i++) if(PERIODS[i].k===k) return T(PERIODS[i].ar,PERIODS[i].en); return T("أي وقت","Anytime"); }
 function T(ar,en){ return (typeof S!=="undefined" && S && S.lang==="en") ? en : ar; }
 
 /* ---------- التخزين ---------- */
@@ -339,6 +340,14 @@ function load(){
     if(!Array.isArray(c.sessions)) c.sessions=[];
     if(!c.st||typeof c.st!=="object") c.st={};
     if(!c.notes||typeof c.notes!=="object") c.notes={};
+    c.topics.forEach(function(tp){
+      if(tp.studied===undefined) tp.studied=!!tp.learned;
+      if(tp.practiced===undefined) tp.practiced=!!tp.learned;
+      if(tp.practiceNote===undefined) tp.practiceNote="";
+      if(tp.level===undefined) tp.level=0;
+      if(tp.nextReview===undefined) tp.nextReview="";
+      tp.learned=tp.practiced;
+    });
   });
   if(["today","areas","money","review"].indexOf(d.tab)<0) d.tab="today";
   return d;
@@ -381,7 +390,7 @@ function streak(hid){ var d=today(),n=0; if(!isDone(hid,d)) d=addDays(d,-1); whi
 
 /* ---------- دراسة ---------- */
 function allTopics(){ var out=[]; S.courses.forEach(function(c){ (c.topics||[]).forEach(function(tp){ out.push({c:c,t:tp}); }); }); return out; }
-function dueTopics(date){ return allTopics().filter(function(x){ return x.t.learned && x.t.nextReview && x.t.nextReview<=date; }); }
+function dueTopics(date){ return allTopics().filter(function(x){ return x.t.practiced && x.t.nextReview && x.t.nextReview<=date; }); }
 function overdueTopics(date){ return dueTopics(date).filter(function(x){ return x.t.nextReview<date; }); }
 function minutesOn(c,date){ return (c.sessions||[]).filter(function(s){return s.date===date;}).reduce(function(a,s){return a+(+s.min||0);},0); }
 function studyMinutes(date){ return S.courses.reduce(function(a,c){return a+minutesOn(c,date);},0); }
@@ -530,7 +539,7 @@ function viewToday(){
   var items=[];
   S.habits.forEach(function(x){ items.push({kind:"h",id:x.id,title:x.name,period:x.period||"any",done:isDone(x.id,d),meta:T("عادة","Habit")}); });
   S.tasks.filter(function(x){return x.date===d;}).forEach(function(x){ items.push({kind:"t",id:x.id,title:x.title,period:x.period||"any",done:!!x.done,meta:T("مهمة","Task"),area:x.area}); });
-  dueTopics(d).forEach(function(x){ items.push({kind:"r",id:x.t.id,cid:x.c.id,title:x.t.name,period:"any",done:false,meta:T("مراجعة · "+x.c.name,"Review · "+x.c.name)}); });
+  dueTopics(d).forEach(function(x){ items.push({kind:"r",id:x.t.id,cid:x.c.id,title:x.t.name,period:"review",done:false,meta:T("مراجعة · "+x.c.name,"Review · "+x.c.name)}); });
 
   var empty = !items.length && !S.habits.length;
   h+='<h2 class="sec">'+T("قايمة النهاردة","Today")+'</h2>';
@@ -544,7 +553,7 @@ function viewToday(){
     if(!open.length && !done.length){
       h+='<div class="empty"><b>'+T("مفيش حاجة مسجلة لسه","Nothing saved yet")+'</b>'+T("ابدأ بحاجة واحدة:","Start with one:")+'</div><div style="padding:0 16px 16px"><div class="btn-row"><button class="btn" data-act="habit-new">+ '+T("عادة","Habit")+'</button><button class="btn ghost" data-act="task-new">+ '+T("مهمة","Task")+'</button></div></div>';
     } else {
-      var order=["fajr","morning","noon","asr","night","any"];
+      var order=["review","fajr","morning","noon","asr","night","any"];
       order.forEach(function(pk){
         var grp=open.filter(function(x){return x.period===pk;});
         if(!grp.length) return;
@@ -596,7 +605,7 @@ function viewAreas(){
    + '<div class="left-line">'+S.areas.filter(areaHasContent).length+'/'+S.areas.length+'<em>'+T("جوانب فيها شغل","areas in play")+'</em></div></div>'
    + bar(pct, pct>=70?"ok":"")+'</div></div>';
 
-  h+='<div class="card card-tap" data-act="study"><div class="row" style="padding:15px 16px">'
+  h+='<div class="card card-tap" data-act="tab" data-tab="study"><div class="row" style="padding:15px 16px">'
    + '<div class="grow"><div class="t">'+T("الدراسة والمهارات","Study and skills")+'</div>'
    + '<div class="m">'+(S.courses.length? S.courses.length+' '+T("كورس","courses")+(due?' · '+due+' '+T("مراجعة مستنية","reviews due"):""):T("ضيف أول كورس أو مهارة","Add your first course or skill"))+'</div></div>'
    + (due?'<span class="pill red">'+due+'</span>':'')+chev()+'</div></div>';
@@ -671,27 +680,52 @@ function viewArea(id){
 }
 
 /* ================== الدراسة ================== */
+function lessonState(tp){
+  if(!tp.studied) return {k:"new"};
+  if(!tp.practiced) return {k:"practice"};
+  if(tp.nextReview && tp.nextReview<=today()) return {k:"due"};
+  return {k:"ok"};
+}
+function courseStats(c){
+  var ts=c.topics||[], studied=0, practiced=0, due=0, next="";
+  ts.forEach(function(t){
+    if(t.studied) studied++;
+    if(t.practiced) practiced++;
+    if(t.practiced && t.nextReview && t.nextReview<=today()) due++;
+    if(t.practiced && t.nextReview && (!next || t.nextReview<next)) next=t.nextReview;
+  });
+  return {total:ts.length,studied:studied,practiced:practiced,due:due,next:next};
+}
 function viewStudy(){
-  var due=dueTopics(today());
-  var h='<button class="back" data-act="back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>'+T("الجوانب","Areas")+'</button>'
-   + '<h1 class="page">'+T("الدراسة","Study")+'</h1><p class="sub">'+T("بروتوكول ٧ خطوات، ومراجعة متباعدة تثبّت اللي اتعلمته","7-step protocol, spaced reviews that make it stick")+'</p>';
+  var due=dueTopics(today()), toPractice=allTopics().filter(function(x){ return x.t.studied && !x.t.practiced; });
+  var h='<h1 class="page">'+T("المذاكرة","Study")+'</h1><p class="sub">'+T("ذاكر، طبق، راجع — لحد ما يثبت","Study, practise, review — until it sticks")+'</p>';
+
+  h+='<h2 class="sec first">'+T("النهاردة في المذاكرة","Today in study")+'</h2>';
   if(!S.courses.length){
     h+='<div class="card"><div class="empty"><b>'+T("ضيف أول كورس","Add your first course")+'</b>'+T("إنجليزي، بيزنس، ميديا باينج، أي مهارة بتذاكرها.","English, business, media buying, any skill you study.")+'</div><div style="padding:0 16px 16px"><button class="btn block" data-act="course-new">+ '+T("كورس أو مهارة","Course or skill")+'</button></div></div>';
     return h;
   }
-  if(due.length){
-    h+='<h2 class="sec first">'+T("مراجعات مستنية","Due reviews")+' · '+due.length+'</h2><div class="card">';
+  if(due.length||toPractice.length){
+    h+='<div class="card">';
     due.forEach(function(x){
-      h+='<div class="row"><button class="chk" data-act="rv" data-id="'+x.t.id+'" data-cid="'+x.c.id+'"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>'
-       + '<div class="grow"><div class="t">'+esc(x.t.name)+'</div><div class="m">'+esc(x.c.name)+' · '+(x.t.nextReview<today()?'<span class="pill red">'+T("متأخرة","late")+'</span>':'<span class="pill accent">'+T("النهاردة","today")+'</span>')+'</div></div></div>';
+      h+='<div class="row" data-act="lesson" data-id="'+x.t.id+'" data-cid="'+x.c.id+'"><button class="chk" data-act="rv" data-id="'+x.t.id+'" data-cid="'+x.c.id+'"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>'
+       + '<div class="grow"><div class="t">'+esc(x.t.name)+'</div><div class="m"><span class="pill red">'+T("راجع","review")+'</span>'+esc(x.c.name)+(x.t.nextReview<today()?' · '+T("متأخرة","late"):'')+'</div></div>'+chev()+'</div>';
+    });
+    toPractice.forEach(function(x){
+      h+='<div class="row" data-act="lesson" data-id="'+x.t.id+'" data-cid="'+x.c.id+'"><div class="grow"><div class="t">'+esc(x.t.name)+'</div>'
+       + '<div class="m"><span class="pill warn">'+T("مستني تطبيق","needs practice")+'</span>'+esc(x.c.name)+'</div></div>'+chev()+'</div>';
     });
     h+='</div>';
+  } else {
+    h+='<div class="card"><div class="empty">'+T("مفيش حاجة مستنية النهاردة. افتح كورس وزود درس جديد.","Nothing due today. Open a course and add a lesson.")+'</div></div>';
   }
+
   h+='<h2 class="sec">'+T("الكورسات","Courses")+'</h2><div class="card">';
   S.courses.forEach(function(c){
-    var sd=stepsDone(c), mins=minutesOn(c,today());
+    var st=courseStats(c);
     h+='<div class="row" data-act="course" data-id="'+c.id+'"><div class="grow"><div class="t">'+esc(c.name)+'</div>'
-     + '<div class="m"><span>'+sd+'/7 '+T("خطوة","steps")+'</span><span>'+(c.topics||[]).length+' '+T("درس","topics")+'</span>'+(mins?'<span class="pill ok">'+mins+' '+T("دقيقة النهاردة","min today")+'</span>':'')+'</div></div>'+chev()+'</div>';
+     + '<div class="m"><span>'+st.studied+' '+T("من","of")+' '+st.total+' '+T("مذاكرة","studied")+'</span><span>'+st.practiced+' '+T("من","of")+' '+st.total+' '+T("تطبيق","practised")+'</span>'
+     + (st.due?'<span class="pill red">'+st.due+' '+T("مستنية","due")+'</span>':'')+(st.next&&!st.due?'<span>'+T("المراجعة ","next ")+shortDate(st.next)+'</span>':'')+'</div></div>'+chev()+'</div>';
   });
   h+='</div><div class="btn-row"><button class="btn soft" data-act="course-new">+ '+T("كورس","Course")+'</button></div>';
   return h;
@@ -700,39 +734,41 @@ function viewStudy(){
 function viewCourse(id){
   var c=S.courses.filter(function(x){return x.id===id;})[0];
   if(!c) return viewStudy();
-  var sd=stepsDone(c), mins=minutesOn(c,today());
-  var h='<button class="back" data-act="back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>'+T("الدراسة","Study")+'</button>'
-   + '<h1 class="page">'+esc(c.name)+'</h1><p class="sub">'+sd+'/'+T("7 خطوات","7 steps")+' · '+(c.topics||[]).length+' '+T("درس","topics")+'</p>';
+  var st=courseStats(c), mins=minutesOn(c,today());
+  var h='<button class="back" data-act="tab" data-tab="study"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>'+T("المذاكرة","Study")+'</button>'
+   + '<h1 class="page">'+esc(c.name)+'</h1><p class="sub">'+st.total+' '+T("درس","lessons")+' · '+st.practiced+' '+T("متطبق","practised")+'</p>';
 
   h+='<div class="card"><div class="card-pad"><div class="status-top"><div><div class="score mono">'+mins+'<small> '+T("د","m")+'</small></div><div class="score-label">'+T("مذاكرة النهاردة","Studied today")+'</div></div>'
    + '<button class="btn sm" data-act="session" data-id="'+c.id+'">+ '+T("سجل جلسة","Log session")+'</button></div></div></div>';
 
-  h+='<h2 class="sec">'+T("البروتوكول","Protocol")+'</h2><div class="card">';
-  STEPS.forEach(function(s){
-    var done=(c.st&&c.st[s.k])==="done", note=(c.notes&&c.notes[s.k])||"";
-    h+='<div class="step'+(done?" done":"")+'"><div class="h"><div class="n">'+s.k+'</div>'
-     + '<div style="flex:1;min-width:0"><div class="st">'+T(s.t,s.en)+'</div><div class="sd">'+esc(s.d)+'</div>'
-     + (note?'<div class="note">'+esc(note)+'</div>':'')+'</div>'
-     + '<button class="chk'+(done?" ok":"")+'" data-act="cstep" data-id="'+c.id+'" data-k="'+s.k+'"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button></div>'
-     + '<div style="margin-top:8px"><button class="btn sm ghost" data-act="cnote" data-id="'+c.id+'" data-k="'+s.k+'">'+(note?T("عدّل الملاحظة","Edit note"):T("ملاحظة","Note"))+'</button></div></div>';
-  });
-  h+='</div>';
-
-  h+='<h2 class="sec">'+T("الدروس والمراجعة","Topics and review")+'</h2>';
+  h+='<h2 class="sec">'+T("الدروس","Lessons")+'</h2>';
   if(!(c.topics||[]).length){
-    h+='<div class="card"><div class="empty">'+T("ضيف الدروس اللي بتذاكرها، وكل درس هيرجعلك للمراجعة في وقته.","Add the topics you study; each one comes back for review on schedule.")+'</div></div>';
+    h+='<div class="card"><div class="empty">'+T("ضيف أول درس. كل درس بيمشي: ذاكر، طبق، راجع.","Add your first lesson. Each one goes: study, practise, review.")+'</div></div>';
   } else {
     h+='<div class="card">';
     c.topics.forEach(function(tp){
-      var dueNow = tp.learned && tp.nextReview && tp.nextReview<=today();
-      var pill = !tp.learned?'<span class="pill">'+T("جديد","new")+'</span>':(dueNow?'':'<span class="pill ok">'+T("مستوى ","level ")+((tp.level||0)+1)+'</span>');
-      h+='<div class="row"><div class="grow"><div class="t">'+esc(tp.name)+'</div><div class="m">'+pill+(tp.learned&&tp.nextReview&&!dueNow?'<span>'+T("المراجعة ","next ")+shortDate(tp.nextReview)+'</span>':'')+'</div></div>'
-       + (tp.learned?'<button class="btn sm soft" data-act="rv" data-id="'+tp.id+'" data-cid="'+c.id+'">'+T("راجع","Review")+'</button>':'<button class="btn sm ghost" data-act="tlearn" data-id="'+tp.id+'" data-cid="'+c.id+'">'+T("اتعلمته","Learned")+'</button>')
-       + '</div>';
+      var ls=lessonState(tp);
+      var pill = ls.k==="new" ? '<span class="pill">'+T("جديد","new")+'</span>'
+        : ls.k==="practice" ? '<span class="pill warn">'+T("مستني تطبيق","needs practice")+'</span>'
+        : ls.k==="due" ? '<span class="pill red">'+T("راجعه","review")+'</span>'
+        : '<span class="pill ok">'+T("مستوى ","level ")+((+tp.level||0)+1)+'</span>';
+      h+='<div class="row" data-act="lesson" data-id="'+tp.id+'" data-cid="'+c.id+'"><div class="grow"><div class="t">'+esc(tp.name)+'</div>'
+       + '<div class="m">'+pill+(tp.practiced&&tp.nextReview?'<span>'+T("المراجعة ","next ")+shortDate(tp.nextReview)+'</span>':'')+'</div></div>'+chev()+'</div>';
     });
     h+='</div>';
   }
-  h+='<div class="btn-row"><button class="btn soft" data-act="topic-new" data-id="'+c.id+'">+ '+T("درس","Topic")+'</button></div>';
+  h+='<div class="btn-row"><button class="btn soft" data-act="topic-new" data-id="'+c.id+'">+ '+T("درس","Lesson")+'</button></div>';
+
+  h+='<h2 class="sec">'+T("البروتوكول","Protocol")+'</h2><div class="card">';
+  STEPS.forEach(function(sp){
+    var done=(c.st&&c.st[sp.k])==="done", note=(c.notes&&c.notes[sp.k])||"";
+    h+='<div class="step'+(done?" done":"")+'"><div class="h"><div class="n">'+sp.k+'</div>'
+     + '<div style="flex:1;min-width:0"><div class="st">'+T(sp.t,sp.en)+'</div><div class="sd">'+esc(sp.d)+'</div>'
+     + (note?'<div class="note">'+esc(note)+'</div>':'')+'</div>'
+     + '<button class="chk'+(done?" ok":"")+'" data-act="cstep" data-id="'+c.id+'" data-k="'+sp.k+'"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button></div>'
+     + '<div style="margin-top:8px"><button class="btn sm ghost" data-act="cnote" data-id="'+c.id+'" data-k="'+sp.k+'">'+(note?T("عدّل الملاحظة","Edit note"):T("ملاحظة","Note"))+'</button></div></div>';
+  });
+  h+='</div>';
   return h;
 }
 
@@ -896,6 +932,30 @@ function courseSheet(){
   h+='</select></div><button class="btn block" data-act="save-course">'+T("احفظ","Save")+'</button>';
   openSheet(h);
 }
+function stageRow(cid,tid,stage,title,desc,on,action){
+  return '<div class="row" style="cursor:default"><button class="chk'+(on?" on":"")+'" data-act="lstage" data-stage="'+stage+'" data-id="'+tid+'" data-cid="'+cid+'"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>'
+   + '<div class="grow"><div class="t">'+title+'</div><div class="m">'+desc+'</div></div>'
+   + (action||"")+'</div>';
+}
+function openLesson(cid,tid){
+  var c=S.courses.filter(function(x){return x.id===cid;})[0];
+  var tp=c?(c.topics||[]).filter(function(x){return x.id===tid;})[0]:null;
+  if(!tp) return;
+  var dueNow = tp.practiced && tp.nextReview && tp.nextReview<=today();
+  var h='<h3>'+esc(tp.name)+'</h3><div class="hint" style="margin:-8px 2px 14px">'+esc(c.name)+'</div><div class="card">';
+  h+=stageRow(cid,tid,"studied",T("ذاكر","Study"),T("اقرا أو شوف الدرس وسجّل إنك خلصته","Read or watch it and mark it done"),tp.studied);
+  h+=stageRow(cid,tid,"practiced",T("طبق","Practise"),T("طبق بحاجة حقيقية، واكتب عملت إيه","Apply it to something real, then write what you did"),tp.practiced);
+  h+=stageRow(cid,tid,"review",T("راجع","Review"),(tp.practiced&&tp.nextReview)?(dueNow?T("مستنية النهاردة","due today"):T("المراجعة الجاية ","next ")+shortDate(tp.nextReview)):T("بيبدأ بعد التطبيق","starts after you practise"),dueNow,
+    (dueNow?'<button class="btn sm" data-act="lstage" data-stage="review" data-id="'+tid+'" data-cid="'+cid+'">'+T("راجع","Review")+'</button>':''));
+  h+='</div>';
+  if(tp.practiced){
+    h+='<div class="field" style="margin-top:14px"><label>'+T("طبقت إيه؟","What did you practise?")+'</label><textarea id="pNote" placeholder="'+T("مثال: كتبت ٥ جمل، اتكلمت مع حد، عملت تمرين الدرس","e.g. wrote 5 sentences, spoke to someone, did the exercise")+'">'+esc(tp.practiceNote||"")+'</textarea></div>'
+     + '<button class="btn block" data-act="save-pnote" data-id="'+tid+'" data-cid="'+cid+'">'+T("احفظ","Save")+'</button>'
+     + '<div class="hint">'+T("المستوى ","Level ")+((+tp.level||0)+1)+' · '+T("المراجعة الجاية: ","Next review: ")+(tp.nextReview?shortDate(tp.nextReview):"—")+'</div>';
+  }
+  h+='<button class="btn danger block" style="margin-top:14px" data-act="del-lesson" data-id="'+tid+'" data-cid="'+cid+'">'+T("امسح الدرس","Delete lesson")+'</button>';
+  openSheet(h);
+}
 function sessionSheet(cid){
   openSheet('<h3>'+T("جلسة مذاكرة","Study session")+'</h3>'
    + '<div class="field"><label>'+T("كام دقيقة","Minutes")+'</label><input type="number" id="sMin" value="25"></div>'
@@ -910,7 +970,7 @@ function noteSheet(cid,k){
 function infoSheet(){
   var h='<h3>'+T("إزاي تستخدم حياتي","How to use Hayaty")+'</h3>'
    + '<div class="card"><div class="card-pad" style="font-size:15px;line-height:1.75">'
-   + T("<b>كل يوم:</b> افتح «النهاردة»، شوف السكور وناقصك كام، وعلّم بضغطة على كل عادة ومهمة. خلاص.<br><br><b>مرة في الأسبوع:</b> افتح «الجوانب»، بص على كل جانب، حدّث أهدافك وديدلاينها، وراجع جانب أو اتنين.<br><br><b>كل يوم بمزاج:</b> سجل مصروفك في «الفلوس» — ثانية واحدة.<br><br><b>آخر الشهر:</b> افتح «المراجعة»، شوف التزامك بالنسبة، واكتب حاجة واحدة تصلحها الشهر الجاي.",
+   + T("<b>كل يوم:</b> افتح «النهاردة»، شوف السكور وناقصك كام، وعلّم بضغطة على كل عادة ومهمة. خلاص.<br><br><b>المذاكرة:</b> «المذاكرة» فيها كل كورس ودروسه، وكل درس بيمشي ذاكر ← طبق ← راجع، والمراجعة بترجعلك لوحدها على ١ و٣ و٧ و١٦ و٣٥ يوم.<br><br><b>مرة في الأسبوع:</b> افتح «الجوانب»، بص على كل جانب، حدّث أهدافك وديدلاينها، وراجع جانب أو اتنين.<br><br><b>كل يوم بمزاج:</b> سجل مصروفك في «الفلوس» — ثانية واحدة.<br><br><b>آخر الشهر:</b> افتح «المراجعة»، شوف التزامك بالنسبة، واكتب حاجة واحدة تصلحها الشهر الجاي.",
        "<b>Every day:</b> open Today, check your score and what is left, tap each habit and task. That is it.<br><br><b>Once a week:</b> open Areas, look at each part, update goals and deadlines, review an area or two.<br><br><b>Whenever:</b> log an expense in Money — one second.<br><br><b>End of month:</b> open Review, see your commitment percentage, and write one thing to fix next month.")
    + '</div></div>'
    + '<div class="hint">'+T("التنبيهات جوّه التطبيق بس، لأن الآيفون مش بيسمح لتطبيق ويب يرن وهو مقفول.","Alerts only work inside the app: iOS does not let a web app ring while closed.")+'</div>'
@@ -927,7 +987,7 @@ function render(){
     else if(S.detail.indexOf("course:")===0) h=viewCourse(S.detail.slice(7));
     else h=viewToday();
   } else {
-    h = S.tab==="areas"?viewAreas():(S.tab==="money"?viewMoney():(S.tab==="review"?viewReview():viewToday()));
+    h = S.tab==="areas"?viewAreas():(S.tab==="study"?viewStudy():(S.tab==="money"?viewMoney():(S.tab==="review"?viewReview():viewToday())));
   }
   view.innerHTML=h;
   document.body.dir = S.lang==="en"?"ltr":"rtl";
@@ -945,7 +1005,7 @@ function render(){
   document.getElementById("btnLang").textContent = S.lang==="en"?"ع":"EN";
   document.getElementById("btnInfo").textContent = S.lang==="en"?"?":"؟";
   document.title = T("حياتي","Hayaty");
-  var LAB={today:["النهاردة","Today"],areas:["الجوانب","Areas"],money:["الفلوس","Money"],review:["المراجعة","Review"]};
+  var LAB={today:["النهاردة","Today"],areas:["الجوانب","Areas"],study:["المذاكرة","Study"],money:["الفلوس","Money"],review:["المراجعة","Review"]};
   for(var j=0;j<btns.length;j++){
     var tb=btns[j].getAttribute("data-tab"), lb=btns[j].querySelector(".lab");
     if(lb&&LAB[tb]) lb.textContent=T(LAB[tb][0],LAB[tb][1]);
@@ -971,10 +1031,45 @@ document.addEventListener("click",function(e){
     case "t": { var x=S.tasks.filter(function(y){return y.id===id;})[0]; if(x){ x.done=!x.done; save(); render(); } break; }
     case "rv": {
       var c=S.courses.filter(function(y){return y.id===cid;})[0]; if(!c) break;
-      var tp=(c.topics||[]).filter(function(y){return y.id===id;})[0]; if(!tp) break;
+      var tp=(c.topics||[]).filter(function(y){return y.id===id;})[0]; if(!tp||!tp.practiced) break;
       tp.level=clamp((+tp.level||0)+1,0,LADDER.length);
       tp.nextReview=addDays(today(), LADDER[Math.min(tp.level,LADDER.length-1)]);
       S.revLog[today()]=1; save(); toast(T("تمت المراجعة — رجعتلك بعد "+LADDER[Math.min(tp.level,LADDER.length-1)]+" يوم","Reviewed — back in "+LADDER[Math.min(tp.level,LADDER.length-1)]+" days")); render(); break;
+    }
+    case "lesson": openLesson(cid,id); break;
+    case "lstage": {
+      var cl=S.courses.filter(function(y){return y.id===cid;})[0];
+      var lp=cl?(cl.topics||[]).filter(function(y){return y.id===id;})[0]:null;
+      if(!lp) break;
+      var stg=el.getAttribute("data-stage");
+      if(stg==="studied"){
+        lp.studied=!lp.studied;
+        if(!lp.studied){ lp.practiced=false; lp.nextReview=""; lp.level=0; }
+        else lp.studiedAt=today();
+      } else if(stg==="practiced"){
+        if(!lp.studied) lp.studied=true;
+        lp.practiced=!lp.practiced;
+        if(lp.practiced){ lp.level=0; lp.nextReview=addDays(today(),LADDER[0]); }
+        else { lp.nextReview=""; lp.level=0; }
+      } else if(stg==="review"){
+        if(!lp.practiced) break;
+        lp.level=clamp((+lp.level||0)+1,0,LADDER.length);
+        lp.nextReview=addDays(today(),LADDER[Math.min(lp.level,LADDER.length-1)]);
+        S.revLog[today()]=1;
+      }
+      lp.learned=lp.practiced;
+      save(); openLesson(cid,id); render(); break;
+    }
+    case "save-pnote": {
+      var cp=S.courses.filter(function(y){return y.id===cid;})[0];
+      var pp=cp?(cp.topics||[]).filter(function(y){return y.id===id;})[0]:null;
+      if(pp){ pp.practiceNote=val("pNote"); save(); toast(T("اتحفظ","Saved")); }
+      break;
+    }
+    case "del-lesson": {
+      var cd=S.courses.filter(function(y){return y.id===cid;})[0];
+      if(cd){ cd.topics=(cd.topics||[]).filter(function(y){return y.id!==id;}); save(); closeSheet(); render(); }
+      break;
     }
     case "tlearn": {
       var c2=S.courses.filter(function(y){return y.id===cid;})[0]; if(!c2) break;
@@ -1067,7 +1162,7 @@ document.addEventListener("click",function(e){
     }
     case "save-topic": {
       var c4=S.courses.filter(function(y){return y.id===id;})[0]; var tn=val("tpName").trim();
-      if(c4&&tn){ c4.topics.push({id:uid(),name:tn,learned:false,level:0,nextReview:""}); save(); closeSheet(); render(); }
+      if(c4&&tn){ c4.topics.push({id:uid(),name:tn,studied:false,practiced:false,practiceNote:"",learned:false,level:0,nextReview:""}); save(); closeSheet(); render(); }
       break;
     }
     case "save-session": {
