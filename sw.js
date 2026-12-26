@@ -1,4 +1,4 @@
-const CACHE = "yawmi-v3";
+const CACHE = "hayaty-v1";
 const ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon.png"];
 
 self.addEventListener("install", (e) => {
