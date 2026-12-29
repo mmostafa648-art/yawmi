@@ -193,6 +193,14 @@ body[dir="ltr"] select{background-position:right 13px center}
 body[dir="rtl"] .back svg{transform:scaleX(-1)}
 .hint{font-size:13px;color:var(--muted);line-height:1.6;margin:8px 2px 0}
 .hr{height:1px;background:var(--line-2);margin:16px 0}
+.daybar{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.daynav{width:34px;height:34px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink-2);cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto}
+.daynav svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+body[dir="rtl"] .daynav svg{transform:scaleX(-1)}
+.daynav:active{background:var(--line-2)}
+.daynav:disabled{opacity:.3}
+.daymain{flex:1;text-align:center;font-size:13px;color:var(--muted);font-weight:600}
+.dayback{display:block;margin:-6px auto 14px;background:var(--accent-2);border:0;color:var(--accent);font-family:inherit;font-size:13px;font-weight:600;padding:7px 14px;border-radius:999px;cursor:pointer}
 .link{color:var(--accent);font-weight:600;text-decoration:none;cursor:pointer}
 .step{border-bottom:1px solid var(--line-2);padding:14px 16px}
 .step:last-child{border-bottom:0}
@@ -313,7 +321,7 @@ function T(ar,en){ return (typeof S!=="undefined" && S && S.lang==="en") ? en : 
 /* ---------- التخزين ---------- */
 var S=load();
 function blank(){
-  return {v:1,lang:"ar",tab:"today",detail:null,habits:[],log:{},tasks:[],goals:[],courses:[],areas:[],map:null,money:[],notes:{},revLog:{},seeded:false};
+  return {v:1,lang:"ar",tab:"today",detail:null,day:null,dayPinned:false,habits:[],log:{},tasks:[],taskLog:{},goals:[],courses:[],areas:[],map:null,money:[],notes:{},revLog:{},seeded:false};
 }
 function load(){
   var d=blank(), raw=null;
@@ -327,6 +335,12 @@ function load(){
   if(!Array.isArray(d.areas)) d.areas=[];
   if(!Array.isArray(d.money)) d.money=[];
   if(!d.log||typeof d.log!=="object") d.log={};
+  if(!d.taskLog||typeof d.taskLog!=="object") d.taskLog={};
+  d.tasks.forEach(function(t){
+    if(!t.date) t.date=today();
+    if(!t.repeat) t.repeat="day";
+    if(t.done){ if(!d.taskLog[t.id]) d.taskLog[t.id]={}; d.taskLog[t.id][t.date]=1; delete t.done; }
+  });
   if(!d.notes||typeof d.notes!=="object") d.notes={};
   if(!d.revLog||typeof d.revLog!=="object") d.revLog={};
   if(!d.map) d.map={title:MAP_SEED.title,sub:MAP_SEED.sub,dua:MAP_SEED.dua};
@@ -350,7 +364,9 @@ function load(){
       tp.learned=tp.practiced;
     });
   });
-  if(["today","areas","money","review"].indexOf(d.tab)<0) d.tab="today";
+  if(["today","areas","study","money","review"].indexOf(d.tab)<0) d.tab="today";
+  d.day=today();
+  d.dayPinned=false;
   return d;
 }
 function migrate(){
@@ -384,6 +400,31 @@ function seedAreas(d){
   });
 }
 
+/* ---------- اليوم والمهام المتكررة ---------- */
+function dayKey(){ return S.day||today(); }
+function rollDay(){
+  var t=today();
+  if(!S.day){ S.day=t; return false; }
+  if(S.dayPinned){ if(S.day>t){ S.day=t; S.dayPinned=false; return true; } return false; }
+  if(S.day!==t){ S.day=t; return true; }
+  return false;
+}
+function taskOn(t,date){
+  if(!date) return false;
+  if(t.repeat==="day") return date>=t.date;
+  if(t.repeat==="week") return date>=t.date && fromISO(date).getDay()===fromISO(t.date).getDay();
+  if(t.repeat==="month") return date>=t.date && fromISO(date).getDate()===fromISO(t.date).getDate();
+  return date===t.date;
+}
+function tasksFor(date){ return S.tasks.filter(function(t){ return taskOn(t,date); }); }
+function taskDone(id,date){ return !!(S.taskLog&&S.taskLog[id]&&S.taskLog[id][date]); }
+function setTaskDone(id,date,on){
+  if(!S.taskLog) S.taskLog={};
+  if(!S.taskLog[id]) S.taskLog[id]={};
+  if(on) S.taskLog[id][date]=1; else delete S.taskLog[id][date];
+  save();
+}
+
 /* ---------- عادات ---------- */
 function isDone(hid,date){ return !!(S.log[hid]&&S.log[hid][date]); }
 function setDone(hid,date,on){ if(!S.log[hid]) S.log[hid]={}; if(on) S.log[hid][date]=1; else delete S.log[hid][date]; save(); }
@@ -400,8 +441,8 @@ function stepsDone(c){ var n=0; for(var i=0;i<STEPS.length;i++) if((c.st&&c.st[S
 /* ---------- سكور اليوم ---------- */
 function dayStats(date){
   var hDone=S.habits.filter(function(h){return isDone(h.id,date);}).length;
-  var ts=S.tasks.filter(function(x){return x.date===date;});
-  var tDone=ts.filter(function(x){return x.done;}).length;
+  var ts=tasksFor(date);
+  var tDone=ts.filter(function(x){return taskDone(x.id,date);}).length;
   return {hDone:hDone,hTotal:S.habits.length,hLeft:S.habits.length-hDone,
           tDone:tDone,tTotal:ts.length,tLeft:ts.length-tDone,
           mins:studyMinutes(date),due:dueTopics(date).length,
@@ -496,15 +537,18 @@ function monthStats(m){
     for(var d=1;d<=elapsed;d++){ if(isDone(h.id,m+"-"+String(d).padStart(2,"0"))) done++; }
     return {h:h,done:done,days:elapsed,pct:elapsed?Math.round(done/elapsed*100):0};
   });
-  var tasks=S.tasks.filter(function(x){ return String(x.date).slice(0,7)===m; });
-  var tDone=tasks.filter(function(x){return x.done;}).length;
+  var tasksTotal=0, tasksDone=0;
+  for(var td=1; td<=dim; td++){
+    var tdt=m+"-"+String(td).padStart(2,"0");
+    tasksFor(tdt).forEach(function(t){ tasksTotal++; if(taskDone(t.id,tdt)) tasksDone++; });
+  }
   var mins=0, days=0;
   S.courses.forEach(function(c){ (c.sessions||[]).forEach(function(s){ if(String(s.date).slice(0,7)===m){ mins+=(+s.min||0); } }); });
   for(var d=1;d<=dim;d++){ if(studyMinutes(m+"-"+String(d).padStart(2,"0"))>0) days++; }
   var mm=monthMoney(m);
-  var commit = habitRows.length ? Math.round(habitRows.reduce(function(a,r){return a+r.pct;},0)/habitRows.length) : (tasks.length?Math.round(tDone/tasks.length*100):0);
+  var commit = habitRows.length ? Math.round(habitRows.reduce(function(a,r){return a+r.pct;},0)/habitRows.length) : (tasksTotal?Math.round(tasksDone/tasksTotal*100):0);
   var weakest = habitRows.slice().sort(function(a,b){return a.pct-b.pct;})[0]||null;
-  return {m:m,dim:dim,elapsed:elapsed,habits:habitRows,commit:commit,tasks:tasks,tDone:tDone,mins:mins,studyDays:days,money:mm,weakest:weakest,first:first,last:last};
+  return {m:m,dim:dim,elapsed:elapsed,habits:habitRows,commit:commit,tasksTotal:tasksTotal,tDone:tasksDone,mins:mins,studyDays:days,money:mm,weakest:weakest,first:first,last:last};
 }
 
 /* ---------- واجهة ---------- */
@@ -524,12 +568,21 @@ function chev(){ return '<span class="chev"><svg width="16" height="16" viewBox=
 
 /* ================== النهاردة ================== */
 function viewToday(){
-  var d=today(), st=dayStats(d), sc=scoreFor(d);
+  var d=dayKey(), t=today(), st=dayStats(d), sc=scoreFor(d);
   var left=st.hLeft+st.tLeft+st.due;
+  var isToday = d===t, isYest = d===addDays(t,-1);
+  var mainLabel = isToday ? T("النهاردة","Today") : (isYest ? T("امبارح","Yesterday") : dateLabel(d));
   var hasAny = !!(S.habits.length||S.tasks.length||S.courses.length);
   var leftTxt = !hasAny ? T("ابدأ بحاجة واحدة","Start with one") : (left>0 ? T("ناقصك "+left,""+left+" left") : T("خلصت كل حاجة","All clear"));
   var leftSub = !hasAny ? T("عادة أو مهمة","habit or task") : (left>0 ? T("بضغطة واحدة لكل واحدة","one tap each") : T("شوف بكرة","see you tomorrow"));
-  var h='<h1 class="page">'+T("النهاردة","Today")+'</h1><p class="sub">'+dateLabel(d)+'</p>';
+
+  var h='<h1 class="page">'+mainLabel+'</h1>';
+  h+='<div class="daybar">'
+   + '<button class="daynav" data-act="day-prev" aria-label="'+T("اليوم اللي فات","previous day")+'"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>'
+   + '<div class="daymain">'+dateLabel(d)+'</div>'
+   + '<button class="daynav" data-act="day-next" aria-label="'+T("اليوم اللي بعده","next day")+'"'+(isToday?' disabled':'')+'><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>'
+   + '</div>';
+  if(!isToday) h+='<button class="dayback" data-act="day-today">'+T("ارجع للنهاردة","Back to today")+'</button>';
 
   h+='<div class="card"><div class="status">'
    + '<div class="status-top"><div><div class="score mono">'+sc+'<small>٪</small></div><div class="score-label">'+(hasAny?scoreLabel(sc):T("لسه مبدأناش","Not started"))+'</div></div>'
@@ -539,11 +592,11 @@ function viewToday(){
 
   var items=[];
   S.habits.forEach(function(x){ items.push({kind:"h",id:x.id,title:x.name,period:x.period||"any",done:isDone(x.id,d),meta:T("عادة","Habit")}); });
-  S.tasks.filter(function(x){return x.date===d;}).forEach(function(x){ items.push({kind:"t",id:x.id,title:x.title,period:x.period||"any",done:!!x.done,meta:T("مهمة","Task"),area:x.area}); });
+  tasksFor(d).forEach(function(x){ items.push({kind:"t",id:x.id,title:x.title,period:x.period||"any",done:taskDone(x.id,d),meta:T("مهمة","Task"),area:x.area,rep:x.repeat}); });
   dueTopics(d).forEach(function(x){ items.push({kind:"r",id:x.t.id,cid:x.c.id,title:x.t.name,period:"review",done:false,meta:T("مراجعة · "+x.c.name,"Review · "+x.c.name)}); });
 
   var empty = !items.length && !S.habits.length;
-  h+='<h2 class="sec">'+T("قايمة النهاردة","Today")+'</h2>';
+  h+='<h2 class="sec">'+(isToday?T("قايمة النهاردة","Today"):T("قايمة اليوم","That day"))+'</h2>';
   if(empty){
     h+='<div class="card"><div class="empty"><b>'+T("لسه مبدأناش","Let us start")+'</b>'+T("ابدأ بحاجة واحدة: عادة تعملها كل يوم، أو مهمة النهاردة.","Start with one thing: a daily habit, or today is task.")+'</div>'
      + '<div style="padding:0 16px 16px"><div class="btn-row"><button class="btn" data-act="habit-new">+ '+T("عادة","Habit")+'</button><button class="btn ghost" data-act="task-new">+ '+T("مهمة","Task")+'</button></div></div></div>';
@@ -569,11 +622,11 @@ function viewToday(){
     h+='</div>';
   }
 
-  var late=S.tasks.filter(function(x){ return !x.done && x.date<d; });
+  var late=S.tasks.filter(function(x){ return (x.repeat||"once")==="once" && !taskDone(x.id,x.date) && x.date<d; });
   if(late.length){
     h+='<h2 class="sec">'+T("متأخر من أيام فاتت","Late from earlier")+'</h2><div class="card">';
     late.slice(0,6).forEach(function(x){
-      h+='<div class="row"><button class="chk" data-act="t" data-id="'+x.id+'"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>'
+      h+='<div class="row"><button class="chk'+(taskDone(x.id,d)?" on":"")+'" data-act="t" data-id="'+x.id+'"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7"/></svg></button>'
        + '<div class="grow"><div class="t">'+esc(x.title)+'</div><div class="m">'+shortDate(x.date)+'</div></div></div>';
     });
     h+='</div>';
@@ -590,6 +643,9 @@ function rowItem(x){
   var click = x.kind==="h" ? ' data-act="habit-edit" data-id="'+x.id+'"' : (x.kind==="t" ? ' data-act="task-edit" data-id="'+x.id+'"' : '');
   var meta = x.meta||"";
   if(x.kind==="h"){ var sk=streak(x.id); if(sk>1) meta += " · "+sk+" "+T("يوم ورا بعض","day streak"); }
+  if(x.kind==="t" && x.rep==="day") meta += " · "+T("كل يوم","daily");
+  if(x.kind==="t" && x.rep==="week") meta += " · "+T("كل أسبوع","weekly");
+  if(x.kind==="t" && x.rep==="month") meta += " · "+T("كل شهر","monthly");
   return '<div class="row'+(x.done?" done":"")+'"'+click+'>'
    + chk(x.done,act,x.id,extra)
    + '<div class="grow"><div class="t">'+esc(x.title)+'</div><div class="m">'+esc(meta)+(x.area?' · '+esc(areaName(x.area)):'')+'</div></div>'
@@ -698,7 +754,7 @@ function courseStats(c){
   return {total:ts.length,studied:studied,practiced:practiced,due:due,next:next};
 }
 function viewStudy(){
-  var due=dueTopics(today()), toPractice=allTopics().filter(function(x){ return x.t.studied && !x.t.practiced; });
+  var due=dueTopics(dayKey()), toPractice=allTopics().filter(function(x){ return x.t.studied && !x.t.practiced; });
   var h='<h1 class="page">'+T("المذاكرة","Study")+'</h1><p class="sub">'+T("ذاكر، طبق، راجع — لحد ما يثبت","Study, practise, review — until it sticks")+'</p>';
 
   h+='<h2 class="sec first">'+T("النهاردة في المذاكرة","Today in study")+'</h2>';
@@ -824,7 +880,7 @@ function viewReview(){
   var m=S.month||thisMonth(), s=monthStats(m);
   var h='<h1 class="page">'+T("المراجعة","Review")+'</h1><p class="sub">'+monthName(m)+' · '+s.elapsed+' '+T("يوم","days")+'</p>';
   h+='<div class="card"><div class="card-pad"><div class="status-top"><div><div class="score mono">'+s.commit+'<small>٪</small></div><div class="score-label">'+T("التزامك الشهر ده","Your commitment")+'</div></div>'
-   + '<div class="left-line">'+s.tDone+'/'+s.tasks.length+'<em>'+T("مهام","tasks")+'</em></div></div>'+bar(s.commit, s.commit>=70?"ok":(s.commit>=40?"":"warn"))+'</div></div>';
+   + '<div class="left-line">'+s.tDone+'/'+s.tasksTotal+'<em>'+T("مهام","tasks")+'</em></div></div>'+bar(s.commit, s.commit>=70?"ok":(s.commit>=40?"":"warn"))+'</div></div>';
 
   if(s.habits.length){
     h+='<h2 class="sec">'+T("العادات","Habits")+'</h2><div class="card">';
@@ -837,7 +893,7 @@ function viewReview(){
   }
 
   h+='<h2 class="sec">'+T("الشهر في أرقام","The month in numbers")+'</h2><div class="card"><div class="card-pad">'
-   + '<div class="kv"><span class="k">'+T("المهام اللي خلصت","Tasks done")+'</span><span class="v">'+s.tDone+' '+T("من","of")+' '+s.tasks.length+'</span></div>'
+   + '<div class="kv"><span class="k">'+T("المهام اللي خلصت","Tasks done")+'</span><span class="v">'+s.tDone+' '+T("من","of")+' '+s.tasksTotal+'</span></div>'
    + '<div class="kv"><span class="k">'+T("أيام مذاكرة","Study days")+'</span><span class="v">'+s.studyDays+'</span></div>'
    + '<div class="kv"><span class="k">'+T("دقايق مذاكرة","Study minutes")+'</span><span class="v">'+s.mins+'</span></div>'
    + '<div class="kv"><span class="k">'+T("دخل","In")+'</span><span class="v" style="color:var(--ok)">'+fmt(s.money.inc)+' '+cur()+'</span></div>'
@@ -877,6 +933,12 @@ function taskSheet(id){
    + '<div class="field"><label>'+T("الوقت","When")+'</label><select id="tPeriod">';
   PERIODS.forEach(function(p){ h+='<option value="'+p.k+'"'+((x&&x.period===p.k)?" selected":"")+'>'+T(p.ar,p.en)+'</option>'; });
   h+='</select></div>'
+   + '<div class="field"><label>'+T("بتتكرر إمتى","Repeats")+'</label><select id="tRepeat">'
+   + '<option value="day"'+((!x||x.repeat==="day")?" selected":"")+'>'+T("كل يوم","Every day")+'</option>'
+   + '<option value="week"'+((x&&x.repeat==="week")?" selected":"")+'>'+T("كل أسبوع","Every week")+'</option>'
+   + '<option value="month"'+((x&&x.repeat==="month")?" selected":"")+'>'+T("كل شهر","Every month")+'</option>'
+   + '<option value="once"'+((x&&x.repeat==="once")?" selected":"")+'>'+T("مرة واحدة","Once")+'</option>'
+   + '</select></div>'
    + '<div class="field"><label>'+T("الجانب","Area")+'</label><select id="tArea"><option value="">'+T("من غير جانب","No area")+'</option>';
   S.areas.forEach(function(a){ h+='<option value="'+a.id+'"'+((x&&x.area===a.id)?" selected":"")+'>'+esc(a.name)+'</option>'; });
   h+='</select></div>'
@@ -971,7 +1033,7 @@ function noteSheet(cid,k){
 function infoSheet(){
   var h='<h3>'+T("إزاي تستخدم حياتي","How to use Hayaty")+'</h3>'
    + '<div class="card"><div class="card-pad" style="font-size:15px;line-height:1.75">'
-   + T("<b>كل يوم:</b> افتح «النهاردة»، شوف السكور وناقصك كام، وعلّم بضغطة على كل عادة ومهمة. خلاص.<br><br><b>المذاكرة:</b> «المذاكرة» فيها كل كورس ودروسه، وكل درس بيمشي ذاكر ← طبق ← راجع، والمراجعة بترجعلك لوحدها على ١ و٣ و٧ و١٦ و٣٥ يوم.<br><br><b>مرة في الأسبوع:</b> افتح «الجوانب»، بص على كل جانب، حدّث أهدافك وديدلاينها، وراجع جانب أو اتنين.<br><br><b>كل يوم بمزاج:</b> سجل مصروفك في «الفلوس» — ثانية واحدة.<br><br><b>آخر الشهر:</b> افتح «المراجعة»، شوف التزامك بالنسبة، واكتب حاجة واحدة تصلحها الشهر الجاي.",
+   + T("<b>كل يوم:</b> افتح «النهاردة»، شوف السكور وناقصك كام، وعلّم بضغطة على كل عادة ومهمة. خلاص.<br><br><b>المذاكرة:</b> «المذاكرة» فيها كل كورس ودروسه، وكل درس بيمشي ذاكر ← طبق ← راجع، والمراجعة بترجعلك لوحدها على ١ و٣ و٧ و١٦ و٣٥ يوم.<br><br><b>فاتك يوم؟</b> السهمين اللي جنب التاريخ في «النهاردة» يرجّعوك لأي يوم فات، وتعلّم فيه عادي.<br><br><b>مرة في الأسبوع:</b> افتح «الجوانب»، بص على كل جانب، حدّث أهدافك وديدلاينها، وراجع جانب أو اتنين.<br><br><b>كل يوم بمزاج:</b> سجل مصروفك في «الفلوس» — ثانية واحدة.<br><br><b>آخر الشهر:</b> افتح «المراجعة»، شوف التزامك بالنسبة، واكتب حاجة واحدة تصلحها الشهر الجاي.",
        "<b>Every day:</b> open Today, check your score and what is left, tap each habit and task. That is it.<br><br><b>Once a week:</b> open Areas, look at each part, update goals and deadlines, review an area or two.<br><br><b>Whenever:</b> log an expense in Money — one second.<br><br><b>End of month:</b> open Review, see your commitment percentage, and write one thing to fix next month.")
    + '</div></div>'
    + '<div class="hint">'+T("التنبيهات جوّه التطبيق بس، لأن الآيفون مش بيسمح لتطبيق ويب يرن وهو مقفول.","Alerts only work inside the app: iOS does not let a web app ring while closed.")+'</div>'
@@ -981,6 +1043,8 @@ function infoSheet(){
 
 /* ================== render ================== */
 function render(){
+  if(!S.day) S.day=today();
+  if(!S.dayPinned && S.day!==today()) S.day=today();
   var h="";
   if(S.detail){
     if(S.detail.indexOf("area:")===0) h=viewArea(S.detail.slice(5));
@@ -1017,6 +1081,7 @@ function render(){
 /* ================== أحداث ================== */
 function val(id){ var el=document.getElementById(id); return el?el.value:""; }
 document.addEventListener("click",function(e){
+  rollDay();
   var el=e.target.closest("[data-act]");
   if(!el) return;
   var act=el.getAttribute("data-act"), id=el.getAttribute("data-id")||"", cid=el.getAttribute("data-cid")||"", k=el.getAttribute("data-k")||"";
@@ -1028,8 +1093,11 @@ document.addEventListener("click",function(e){
     case "course": S.detail="course:"+id; save(); render(); break;
     case "close": closeSheet(); break;
     case "info": infoSheet(); break;
-    case "h": { var on=!isDone(id,today()); setDone(id,today(),on); render(); break; }
-    case "t": { var x=S.tasks.filter(function(y){return y.id===id;})[0]; if(x){ x.done=!x.done; save(); render(); } break; }
+    case "h": { var dd=dayKey(); setDone(id,dd,!isDone(id,dd)); render(); break; }
+    case "t": { setTaskDone(id,dayKey(),!taskDone(id,dayKey())); render(); break; }
+    case "day-prev": { S.day=addDays(dayKey(),-1); S.dayPinned=true; save(); render(); break; }
+    case "day-next": { var nx=addDays(dayKey(),1); if(nx<=today()){ S.day=nx; S.dayPinned=(nx!==today()); save(); render(); } break; }
+    case "day-today": { S.day=today(); S.dayPinned=false; save(); render(); break; }
     case "rv": {
       var c=S.courses.filter(function(y){return y.id===cid;})[0]; if(!c) break;
       var tp=(c.topics||[]).filter(function(y){return y.id===id;})[0]; if(!tp||!tp.practiced) break;
@@ -1115,8 +1183,9 @@ document.addEventListener("click",function(e){
     case "del-habit": S.habits=S.habits.filter(function(y){return y.id!==id;}); save(); closeSheet(); render(); break;
     case "save-task": {
       var tt=val("tTitle").trim(); if(!tt){ toast(T("اكتب المهمة","Name it first")); return; }
-      if(id){ var tk=S.tasks.filter(function(y){return y.id===id;})[0]; tk.title=tt; tk.date=val("tDate")||today(); tk.period=val("tPeriod"); tk.area=val("tArea"); }
-      else S.tasks.push({id:uid(),title:tt,date:val("tDate")||today(),period:val("tPeriod"),area:val("tArea"),done:false});
+      var rp=val("tRepeat")||"day";
+      if(id){ var tk=S.tasks.filter(function(y){return y.id===id;})[0]; tk.title=tt; tk.date=val("tDate")||today(); tk.period=val("tPeriod"); tk.area=val("tArea"); tk.repeat=rp; }
+      else S.tasks.push({id:uid(),title:tt,date:val("tDate")||today(),period:val("tPeriod"),area:val("tArea"),repeat:rp});
       save(); closeSheet(); render(); break;
     }
     case "del-task": S.tasks=S.tasks.filter(function(y){return y.id!==id;}); save(); closeSheet(); render(); break;
@@ -1195,6 +1264,11 @@ window.addEventListener("scroll",function(){
 
 /* ================== تشغيل ================== */
 if(!S.month) S.month=thisMonth();
+function wakeDay(){ if(rollDay()){ save(); render(); } }
+document.addEventListener("visibilitychange",function(){ if(!document.hidden) wakeDay(); });
+window.addEventListener("focus",wakeDay);
+window.addEventListener("pageshow",wakeDay);
+setInterval(wakeDay,20000);
 render();
 if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }
 </script>
