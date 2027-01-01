@@ -781,7 +781,8 @@ function viewStudy(){
   S.courses.forEach(function(c){
     var st=courseStats(c);
     h+='<div class="row" data-act="course" data-id="'+c.id+'"><div class="grow"><div class="t">'+esc(c.name)+'</div>'
-     + '<div class="m"><span>'+esc(areaName(c.area)||T("من غير جانب","no area"))+'</span><span>'+st.studied+' '+T("من","of")+' '+st.total+' '+T("مذاكرة","studied")+'</span><span>'+st.practiced+' '+T("من","of")+' '+st.total+' '+T("تطبيق","practised")+'</span>'
+     + '<div class="m"><span>'+esc(areaName(c.area)||T("من غير جانب","no area"))+'</span>'
+     + (st.total?('<span>'+st.studied+' '+T("من","of")+' '+st.total+' '+T("مذاكرة","studied")+'</span><span>'+st.practiced+' '+T("من","of")+' '+st.total+' '+T("تطبيق","practised")+'</span>'):('<span>'+T("ضيف أول درس","add the first lesson")+'</span>'))
      + (st.due?'<span class="pill red">'+st.due+' '+T("مستنية","due")+'</span>':'')+(st.next&&!st.due?'<span>'+T("المراجعة ","next ")+shortDate(st.next)+'</span>':'')+'</div></div>'+chev()+'</div>';
   });
   h+='</div><div class="btn-row"><button class="btn soft" data-act="course-new">+ '+T("كورس","Course")+'</button></div>';
