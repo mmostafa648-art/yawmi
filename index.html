@@ -781,7 +781,7 @@ function viewStudy(){
   S.courses.forEach(function(c){
     var st=courseStats(c);
     h+='<div class="row" data-act="course" data-id="'+c.id+'"><div class="grow"><div class="t">'+esc(c.name)+'</div>'
-     + '<div class="m"><span>'+st.studied+' '+T("من","of")+' '+st.total+' '+T("مذاكرة","studied")+'</span><span>'+st.practiced+' '+T("من","of")+' '+st.total+' '+T("تطبيق","practised")+'</span>'
+     + '<div class="m"><span>'+esc(areaName(c.area)||T("من غير جانب","no area"))+'</span><span>'+st.studied+' '+T("من","of")+' '+st.total+' '+T("مذاكرة","studied")+'</span><span>'+st.practiced+' '+T("من","of")+' '+st.total+' '+T("تطبيق","practised")+'</span>'
      + (st.due?'<span class="pill red">'+st.due+' '+T("مستنية","due")+'</span>':'')+(st.next&&!st.due?'<span>'+T("المراجعة ","next ")+shortDate(st.next)+'</span>':'')+'</div></div>'+chev()+'</div>';
   });
   h+='</div><div class="btn-row"><button class="btn soft" data-act="course-new">+ '+T("كورس","Course")+'</button></div>';
@@ -988,11 +988,15 @@ function moneySheet(id, type){
   openSheet(h);
 }
 function courseSheet(){
+  var def="a3", hasDef=!!areaById(def);
+  if(!hasDef && S.areas.length) def=S.areas[0].id;
+  var defName=areaById(def)?areaById(def).name:"";
   var h='<h3>'+T("كورس أو مهارة","Course or skill")+'</h3>'
    + '<div class="field"><label>'+T("الاسم","Name")+'</label><input type="text" id="cName" placeholder="'+T("مثال: إنجليزي","e.g. English")+'"></div>'
-   + '<div class="field"><label>'+T("الجانب","Area")+'</label><select id="cArea">';
-  S.areas.forEach(function(a){ h+='<option value="'+a.id+'">'+esc(a.name)+'</option>'; });
-  h+='</select></div><button class="btn block" data-act="save-course">'+T("احفظ","Save")+'</button>';
+   + '<div class="field"><label>'+T("هيتربط بأنهي جانب في خريطتك","Which area of your map")+'</label><select id="cArea" data-pre="'+T("الكورس هيظهر تحت: ","The course will sit under: ")+'" onchange="var hh=document.getElementById(\'cAreaHint\');if(hh)hh.textContent=this.getAttribute(\'data-pre\')+this.options[this.selectedIndex].text">';
+  S.areas.forEach(function(a){ h+='<option value="'+a.id+'"'+(a.id===def?" selected":"")+'>'+esc(a.name)+'</option>'; });
+  h+='</select><div class="hint" id="cAreaHint">'+T("الكورس هيظهر تحت: "+defName,"The course will sit under: "+defName)+'</div></div>'
+   + '<button class="btn block" data-act="save-course">'+T("احفظ","Save")+'</button>';
   openSheet(h);
 }
 function stageRow(cid,tid,stage,title,desc,on,action){
@@ -1227,7 +1231,9 @@ document.addEventListener("click",function(e){
     case "del-money": S.money=S.money.filter(function(y){return y.id!==id;}); save(); closeSheet(); render(); break;
     case "save-course": {
       var cn=val("cName").trim(); if(!cn){ toast(T("اكتب الاسم","Name it first")); return; }
-      S.courses.push({id:uid(),name:cn,area:val("cArea"),topics:[],sessions:[],st:{},notes:{},created:today()});
+      var ca=val("cArea")||"a3";
+      if(!areaById(ca)) ca=(S.areas[0]||{}).id||"a3";
+      S.courses.push({id:uid(),name:cn,area:ca,topics:[],sessions:[],st:{},notes:{},created:today()});
       save(); closeSheet(); render(); break;
     }
     case "save-topic": {
